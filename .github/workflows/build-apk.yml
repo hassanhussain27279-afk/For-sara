@@ -10,6 +10,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,10 +23,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -36,10 +36,10 @@ jobs:
       - name: Find project folder
         id: project
         run: |
-          PROJECT_DIR=$(find extracted-project -type f -path '*/app/build.gradle' | head -n 1 | xargs dirname | xargs dirname)
+          PROJECT_DIR=$(find extracted-project -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -path "*/app/*" | head -n 1 | xargs dirname | xargs dirname)
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "Android project not found!"
+            echo "Project folder not found!"
             exit 1
           fi
 
