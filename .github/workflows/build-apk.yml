@@ -29,20 +29,32 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Extract project
+      - name: Find and Extract Project ZIP
         run: |
-          unzip -oq "ForSara_Android_Project_GitHub_Ready.zip" -d extracted-project
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name "*.zip" | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "Project ZIP file not found!"
+            exit 1
+          fi
+
+          echo "Found ZIP: $ZIP_FILE"
+          mkdir -p extracted-project
+          unzip -oq "$ZIP_FILE" -d extracted-project
 
       - name: Find project folder
         id: project
         run: |
-          PROJECT_DIR=$(find extracted-project -type f \( -name "build.gradle" -o -name "build.gradle.kts" \) -path "*/app/*" | head -n 1 | xargs dirname | xargs dirname)
+          SETTINGS_FILE=$(find extracted-project -type f \( -name "settings.gradle" -o -name "settings.gradle.kts" \) | head -n 1)
 
-          if [ -z "$PROJECT_DIR" ]; then
+          if [ -z "$SETTINGS_FILE" ]; then
             echo "Project folder not found!"
             exit 1
           fi
 
+          PROJECT_DIR=$(dirname "$SETTINGS_FILE")
+
+          echo "Project folder: $PROJECT_DIR"
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
