@@ -1,6 +1,4 @@
 
-
-
 name: Build For Sara APK
 
 on:
@@ -21,6 +19,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -28,15 +30,28 @@ jobs:
           gradle-version: '8.7'
 
       - name: Extract project
-        run: unzip "ForSara_Android_Project(4).zip"
+        run: |
+          unzip -oq "ForSara_Android_Project_GitHub_Ready.zip" -d extracted-project
+
+      - name: Find project folder
+        id: project
+        run: |
+          PROJECT_DIR=$(find extracted-project -type f -path '*/app/build.gradle' | head -n 1 | xargs dirname | xargs dirname)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Android project not found!"
+            exit 1
+          fi
+
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
         run: |
-          cd ForSara_Android_Project
-          gradle assembleDebug
+          gradle --no-daemon -p "${{ steps.project.outputs.project_dir }}" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: For-Sara-APK
-          path: ForSara_Android_Project/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.project.outputs.project_dir }}/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
